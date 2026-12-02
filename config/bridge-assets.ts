@@ -257,4 +257,12 @@ export const BRIDGE_ASSETS = [
     chain: "4217",
     chain_name: "Tempo",
   },
+  {
+    token_id: "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",
+    symbol: "USDT",
+    name: "Tether USD (Zero)",
+    decimals: 6,
+    chain: "33002",
+    chain_name: "Zero",
+  },
 ] as const;
