@@ -1,0 +1,76 @@
+---
+title: Spark → EVM
+description: Swap BTC from a Spark wallet to EVM tokens with a native Spark HTLC, using the Satora SDK.
+icon: "bolt-lightning"
+---
+
+<Info>
+Spark → EVM swaps are SDK-only for now. app.satora.io doesn't offer Spark as a source, and the route is available only while the server offers the Spark pair. Check `getSwapPairs()` before you show it.
+</Info>
+
+## Overview
+
+A Spark → EVM swap is funded with a native Spark BTC HTLC, not a Lightning invoice and not an ordinary Spark transfer. The process:
+
+1. **Create swap**: get the Spark address, payment hash, amount and expiry to fund.
+2. **Fund the HTLC**: send a native Spark HTLC from your Spark wallet with exactly those terms.
+3. **Claim on EVM**: claim the tokens the server locks on the EVM chain. Your claim reveals the preimage, which releases the Spark payment to the server.
+
+Only Spark as the source is supported.
+
+---
+
+## Create swap
+
+Use `createSwap` with `Asset.BTC_SPARK` as the source, or call `createSparkToEvmSwap` directly. Provide exactly one of `sourceAmount` (sats on Spark) or `targetAmount` (token units to receive).
+
+```ts
+const { response } = await client.createSwap({
+  source: Asset.BTC_SPARK,
+  target: Asset.USDC_ARBITRUM,
+  targetAddress: "0xYourEvmAddress",
+  sourceAmount: 20_000, // sats
+});
+
+console.log("Swap ID:", response.id);
+console.log("Fund:", response.funding.address);
+console.log("Payment hash:", response.hash_lock);
+console.log("Amount:", response.source_amount, "sats");
+console.log("Expiry:", response.funding.expiry_duration_secs, "seconds");
+```
+
+Before it stores the swap, the SDK checks that the hash is its own, that the Spark address matches the network, and that the amount and expiry are valid. Recovery from seed pins the same terms, so a server can't change them later.
+
+---
+
+## Fund the HTLC
+
+The SDK doesn't send funds from a Spark wallet. Fund the swap from your Spark wallet with a native BTC HTLC:
+
+- Pay `funding.address`.
+- Lock exactly `source_amount` sats.
+- Use `hash_lock` as the payment hash.
+- Use `funding.expiry_duration_secs` as the expiry duration.
+- Keep the same send idempotency key across retries.
+
+<Warning>
+An ordinary Spark transfer can't fund this swap. Your Spark operator must also allow native HTLCs for the sender and the receiver.
+</Warning>
+
+Keep the preimage until you claim on EVM. If the swap doesn't complete, the unused HTLC returns to your Spark wallet when it expires.
+
+---
+
+## Claim on EVM
+
+Once the server has locked the tokens, the swap reaches `serverfunded`. Spark → EVM swaps use the same tracking and claim APIs as Lightning → EVM:
+
+```ts
+const claim = await client.claimViaGasless(response.id, destinationAddress);
+console.log("Claimed! TX:", claim.txHash);
+// ... "0xabc123..."
+```
+
+See [Lightning → USDC](/create-swaps/btc-to-evm) for monitoring the status and claiming with your own signer instead.
+
+Over REST, the route is [`POST /swap/spark/evm`](/api-reference/swap/spark/evm). It takes the same request body as `POST /swap/lightning/evm`.

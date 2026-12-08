@@ -50,6 +50,20 @@ console.log("Message:", result.message);
 EVM refunds always return the BTC-pegged HTLC token (WBTC/tBTC), regardless of which token you originally deposited.
 </Info>
 
+### Which collaborative refund path applies
+
+`getCollabRefundEvmParams(swapId)` returns `refundPath`:
+
+- **`coordinator`** (HTLCErc20 up to v6): Satora cosigns and submits the refund through the coordinator, as above.
+- **`direct`** (HTLCErc20 v7+ / HTLCNative v2+): the depositor is the lock's sender, so the depositor sends `refundBySig` on the HTLC with Satora's signature. `collabRefundEvmSwap` sends it as a sponsored transaction from the SDK key, on Arbitrum only. For a swap you funded from your own wallet, use `collabRefundEvmWithSigner(swapId, signer)`, which sends it from your wallet.
+- **`unavailable`**: no collaborative refund. Wait for the timelock and use the timeout-based refund below.
+
+Over REST, the direct path is [`POST /api/swap/{id}/collab-refund-evm/signature`](/api-reference/swap/id/collab-refund-evm/signature). Satora signs the HTLC's `Refund` struct, and the depositor submits `refundBySig(preimageHash, amount, [token,] timelock, v, r, s)` on the HTLC from `sender`. Satora signs only when it has decided not to fund its side of the swap.
+
+<Tip>
+For an EVM → Lightning swap in `serverwontfund`, you can also [retry with a new invoice](/handle-failures/retry-evm-swap) instead of refunding.
+</Tip>
+
 ---
 
 ## Option 2: Timeout-Based Refund (Fallback)

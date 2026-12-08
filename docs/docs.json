@@ -101,7 +101,9 @@
                   "create-swaps/onchain-to-tbtc",
                   "create-swaps/evm-to-btc",
                   "create-swaps/onchain-to-arkade",
-                  "create-swaps/lightning-arkade"
+                  "create-swaps/lightning-arkade",
+                  "create-swaps/bitcoin-lightning",
+                  "create-swaps/spark-to-evm"
                 ]
               },
               {
@@ -110,6 +112,7 @@
                 "pages": [
                   "handle-failures/refund-onchain-htlc",
                   "handle-failures/refund-evm-htlc",
+                  "handle-failures/retry-evm-swap",
                   "handle-failures/recover-swaps-from-seed",
                   "handle-failures/error-codes"
                 ]
@@ -154,6 +157,7 @@
               "api-reference/swap/lightning/evm",
               "api-reference/swap/bitcoin/evm",
               "api-reference/swap/arkade/evm",
+              "api-reference/swap/spark/evm",
               "api-reference/swap/id/claim-gasless",
               "api-reference/swap/id/redeem-and-swap-calldata"
             ]
