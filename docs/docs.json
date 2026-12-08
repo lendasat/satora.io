@@ -179,11 +179,21 @@
             ]
           },
           {
+            "group": "Bitcoin ↔ Lightning",
+            "icon": "bolt",
+            "pages": [
+              "api-reference/swap/bitcoin/lightning",
+              "api-reference/swap/lightning/bitcoin"
+            ]
+          },
+          {
             "group": "Swap Management",
             "icon": "list-check",
             "pages": [
               "api-reference/swap/id",
-              "api-reference/swap/recover"
+              "api-reference/swap/recover",
+              "api-reference/swap/id/rehash-evm/params",
+              "api-reference/swap/id/rehash-evm"
             ]
           },
           {
@@ -192,7 +202,9 @@
             "pages": [
               "api-reference/swap/id/collab-refund-evm",
               "api-reference/swap/id/collab-refund-evm/params",
+              "api-reference/swap/id/collab-refund-evm/signature",
               "api-reference/swap/id/refund-and-swap-calldata",
+              "api-reference/swap/id/refund-evm-gasless",
               "api-reference/swap/arkade-evm/id/collab-refund",
               "api-reference/swap/arkade-evm/id/collab-refund-delegate"
             ]

@@ -204,6 +204,10 @@ for (const t of tokens.evm_tokens) {
 | Lightning | Arkade    |
 | Arkade    | Lightning |
 | On-chain  | Arkade    |
+| On-chain  | Lightning |
+| Lightning | On-chain  |
+
+The on-chain ↔ Lightning directions are available only while the server offers them. Check `getSwapPairs()` (`GET /swap-pairs`) before you show them.
 
 <Info>
 **Gasless claiming on all EVM chains** - Satora covers gas fees on Polygon, Ethereum, and Arbitrum via EIP-712 signature-based claiming. A small gas fee is deducted from the swap amount depending on network conditions. Alternatively, you can claim manually with your own wallet and pay gas yourself.

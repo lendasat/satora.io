@@ -108,6 +108,18 @@ Which contract you call depends on `evm_htlc_kind`, `evm_htlc_version` and `evm_
 
 `GET /swap/{id}/refund-and-swap-calldata` builds the right call for the cases above.
 
+### Gasless timeout refund
+
+For an expired gasless lock, you can ask Satora to send the timeout refund for you with `POST /api/swap/{id}/refund-evm-gasless`. Satora sponsors the gas, and the funds go back to your depositor address. The relay covers gasless locks on HTLCErc20 v7 on Ethereum.
+
+The response has `tx_hash` and `confirmed`. `confirmed: false` means Satora broadcast the refund but hasn't seen it confirm yet.
+
+| Status | Meaning                                                                                          |
+| ------ | ------------------------------------------------------------------------------------------------ |
+| `400`  | The swap isn't supported, isn't funded, hasn't expired yet, or a refund is already in progress |
+| `403`  | The swap's state makes a refund unsafe                                                           |
+| `429`  | Relay rate limit reached                                                                         |
+
 ---
 
 ## Refund Methods Summary
@@ -116,6 +128,7 @@ Which contract you call depends on `evm_htlc_kind`, `evm_htlc_version` and `evm_
 | ---------------------------- | ---------------------- | --------------- | ------------ |
 | **Collaborative** (gasless)  | Anytime                | Yes             | No           |
 | **Timeout-based** (fallback) | After timelock expires | No              | Yes          |
+| **Gasless timeout relay**    | After timelock expires | Yes             | No           |
 
 ---
 

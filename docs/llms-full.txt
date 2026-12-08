@@ -488,6 +488,18 @@ for (const t of tokens.evm_tokens) {
 
 **Gasless claiming on all EVM chains** - Satora covers gas fees on Polygon, Ethereum, and Arbitrum via EIP-712 signature-based claiming. A small gas fee is deducted from the swap amount depending on network conditions. Alternatively, you can claim manually with your own wallet and pay gas yourself.
 
+#### BTC to BTC
+
+| From      | To        |
+| --------- | --------- |
+| Lightning | Arkade    |
+| Arkade    | Lightning |
+| On-chain  | Arkade    |
+| On-chain  | Lightning |
+| Lightning | On-chain  |
+
+The on-chain ↔ Lightning directions are available only while the server offers them. Check `getSwapPairs()` (`GET /swap-pairs`) before you show them.
+
 ---
 
 ## Get Exchange Rate
@@ -586,6 +598,11 @@ Specify either `sourceAmount` OR `targetAmount`, not both. Use `targetAmount` to
 | `max_amount`          | number | Maximum swap amount in satoshis          |
 | `source_amount`       | number | Calculated source amount                 |
 | `target_amount`       | number | Calculated target amount                 |
+| `promo`               | object \| null | Applied promo code (`code`, `fee_rate`, `max_amount_sats`); `protocol_fee_rate` and `max_amount` already include it |
+
+#### Promo codes
+
+Pass a promo code as `promoCode` to `getQuote` and `createSwap` (REST: `promo_code` on `GET /quote` and in the swap creation body). The code's `fee_rate` replaces the route's base fee; a partner's extra fee still applies on top. `max_amount_sats` is the largest swap the code applies to and lifts the route maximum when higher; liquidity limits still apply. Each code has a limited number of uses, and creating a swap with it uses one even if the swap is never funded. Satora returns `400` for an unknown, revoked, expired or used-up code, and for an amount above `max_amount_sats`.
 
 ---
 
@@ -826,6 +843,10 @@ console.log("Source:", finalSwap.source_amount, "USDT");
 console.log("Target:", finalSwap.target_amount, "sats");
 ```
 
+#### Payout floor for on-chain Bitcoin
+
+On `POST /swap/evm/bitcoin` you can set `minimum_payout_sats`: the smallest net Bitcoin payout you accept, including the client claim fee. It requires `amount_out` and can be at most 1% below it. Satora adds its fees to the floor and uses the total as the DEX minimum once it sees your EVM funding.
+
 ---
 
 ### Onchain BTC to Arkade
@@ -977,12 +998,15 @@ console.log("Refund TX:", txHash);
 
 Without the SDK, `GET /swap/{id}` returns every refund argument for EVM-sourced swaps, so you don't need to parse the HTLC's `SwapCreated` log: `hash_lock` (`evm_hash_lock` on `evm_to_bitcoin`) → `preimageHash`, `evm_htlc_locked_amount` → `amount` (base units of the lock token, as observed on-chain), `evm_htlc_token` → `token` (the deprecated `wbtc_address` carries the same value), `evm_htlc_sender` → `sender`, `server_evm_address` → `claimAddress`, `evm_refund_locktime` → `timelock`. These describe the lock as the server accepted it; `evm_htlc_locked_amount` and `evm_htlc_sender` are `null` until then. On HTLCErc20 v7+ / HTLCNative v2+ the sender (your depositor) calls `refund` on `evm_htlc_address`, or anyone calls `refundFor`. On HTLCErc20 up to v6 anyone calls `refundTo(preimageHash, amount, token, claimAddress, timelock)` on `evm_coordinator_address`; on HTLCNative v1 with a coordinator, its `refundTo` takes no `token`; on HTLCNative v1 without one (zero `evm_coordinator_address`) the sender calls `refund(preimageHash, amount, claimAddress, timelock)` on `evm_htlc_address`. `GET /swap/{id}/refund-and-swap-calldata` builds the right call. A lock the server didn't accept as quoted (`clientinvalidfunded`: wrong token, claim address or timelock; or one that landed after the swap ended) is keyed under the values it was created with: take every argument from its `SwapCreated` log. A lock worth well above the route's maximum swap amount (more than 5% over by default) is refused (`serverwontfund`, not funded); refund it with `evm_htlc_locked_amount`, the exact amount locked, or collaboratively right away.
 
+For an expired gasless lock on HTLCErc20 v7 on Ethereum, `POST /api/swap/{id}/refund-evm-gasless` asks Satora to send the timeout refund with sponsored gas. It returns `tx_hash` and `confirmed` (`false` means broadcast but not yet confirmed), and returns `400` when the swap is unsupported, unfunded, not expired or already refunding, `403` for an unsafe swap state and `429` at the relay rate limit.
+
 #### Refund Methods Summary
 
 | Method                       | When Available         | Server Required | Gas Required |
 | ---------------------------- | ---------------------- | --------------- | ------------ |
 | **Collaborative** (gasless)  | Anytime                | Yes             | No           |
 | **Timeout-based** (fallback) | After timelock expires | No              | Yes          |
+| **Gasless timeout relay**    | After timelock expires | Yes             | No           |
 
 Important notes:
 1. **Settlement modes** - Both methods support `"swap-back"` (receive your original token) or `"direct"` (receive WBTC/tBTC)

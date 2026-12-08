@@ -95,6 +95,16 @@ Wait for the status to become `ServerFunded`. The lightning invoice will settle 
 
 ---
 
+## Set a payout floor for on-chain Bitcoin
+
+When you swap to on-chain Bitcoin over REST (`POST /swap/evm/bitcoin`), you can set `minimum_payout_sats`. It is the smallest net Bitcoin payout you accept, including the client claim fee.
+
+- It requires `amount_out`.
+- It can be at most 1% below `amount_out`. Satora rejects a lower floor when you create the swap.
+- Satora adds its fees to the floor and uses the total as the minimum output of the DEX swap once it sees your EVM funding.
+
+---
+
 ## Build with AI
 
 We have generated a [llms-full.txt](/llms-full.txt) file that converts all our documentation into a single markdown document following the [llmstxt.org](https://llmstxt.org/) standard. Feed it to any AI coding agent (Claude, Cursor, Copilot, etc.) and it will have everything it needs to integrate the Satora Swaps SDK into your project.
