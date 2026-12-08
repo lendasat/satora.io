@@ -34,13 +34,14 @@ Use `Asset` objects directly with `client.createSwap({ source, target, ... })`. 
 
 ### Bitcoin
 
-For all three BTC variants `token_id` is always `"btc"`. The `chain` distinguishes the variant.
+For all BTC variants `token_id` is always `"btc"`. The `chain` distinguishes the variant.
 
 | Token | chain       | token_id | Description                   |
 | ----- | ----------- | -------- | ----------------------------- |
 | BTC   | `Lightning` | `btc`    | Bitcoin via Lightning Network |
 | BTC   | `Arkade`    | `btc`    | Bitcoin via Arkade (instant)  |
 | BTC   | `Bitcoin`   | `btc`    | Bitcoin on-chain (L1)         |
+| BTC   | `Spark`     | `btc`    | Bitcoin on Spark (SDK only, source only) |
 
 ### EVM Chains (HTLC + CCTP source/destination)
 
@@ -188,6 +189,7 @@ for (const t of tokens.evm_tokens) {
 | Lightning | Bridge chains (via CCTP)      | Yes              |
 | Arkade    | Bridge chains (via CCTP)      | Yes              |
 | On-chain  | Bridge chains (via CCTP)      | Yes              |
+| Spark     | Polygon / Ethereum / Arbitrum | Yes              |
 
 ### EVM → BTC
 
@@ -204,6 +206,10 @@ for (const t of tokens.evm_tokens) {
 | Lightning | Arkade    |
 | Arkade    | Lightning |
 | On-chain  | Arkade    |
+| On-chain  | Lightning |
+| Lightning | On-chain  |
+
+The on-chain ↔ Lightning directions are available only while the server offers them. Check `getSwapPairs()` (`GET /swap-pairs`) before you show them. The same applies to [Spark → EVM](/create-swaps/spark-to-evm), which is SDK-only for now.
 
 <Info>
 **Gasless claiming on all EVM chains** - Satora covers gas fees on Polygon, Ethereum, and Arbitrum via EIP-712 signature-based claiming. A small gas fee is deducted from the swap amount depending on network conditions. Alternatively, you can claim manually with your own wallet and pay gas yourself.

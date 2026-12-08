@@ -1,0 +1,68 @@
+---
+title: Onchain ↔ Lightning
+description: Swap between on-chain Bitcoin and Lightning in either direction with the Satora SDK.
+icon: "bolt"
+---
+
+<Info>
+These directions are available only while the server offers them. Check `getSwapPairs()` (`GET /swap-pairs`) before you show them.
+</Info>
+
+## Onchain → Lightning
+
+You lock BTC in an on-chain HTLC, and Satora pays your Lightning invoice once the funding has a confirmation. Satora then claims the on-chain HTLC, so there is nothing for you to claim.
+
+```ts
+const { response } = await client.createSwap({
+  source: Asset.BTC_ONCHAIN,
+  target: Asset.BTC_LIGHTNING,
+  targetAddress: lightningInvoice, // BOLT11 invoice with an amount
+});
+
+console.log("Send BTC to:", response.btc_htlc_address);
+console.log("Amount to send:", response.source_amount, "sats");
+console.log("Invoice paid:", response.target_amount, "sats");
+```
+
+The invoice must carry an amount, which sets the payout. Fees go on top of it, so `source_amount` covers the invoice amount, the protocol fee, the Lightning send fee and Satora's on-chain claim fee. Over REST, you can pass a `lightning_address` or `lnurl` instead of `lightning_invoice`.
+
+If the swap doesn't complete, refund the on-chain HTLC after `btc_refund_locktime`. See [Refund Onchain HTLC](/handle-failures/refund-onchain-htlc).
+
+---
+
+## Lightning → Onchain
+
+You pay a Lightning hold invoice, Satora locks BTC in an on-chain HTLC for you, and you claim it to your Bitcoin address.
+
+```ts
+const { response } = await client.createSwap({
+  source: Asset.BTC_LIGHTNING,
+  target: Asset.BTC_ONCHAIN,
+  targetAddress: bitcoinAddress,
+  targetAmount: 100_000, // sats to receive on-chain
+});
+
+console.log("Pay invoice:", response.bolt11_invoice);
+console.log("Amount to pay:", response.source_amount, "sats");
+```
+
+Pass `sourceAmount` to pay a fixed amount instead. Fees are then deducted from the on-chain payout. Your claim fee also comes out of the HTLC output when you sweep it.
+
+Once the status is `serverfunded`, claim the on-chain HTLC:
+
+```ts
+const claimResult = await client.claim(response.id);
+if (!claimResult.success) {
+  throw new Error(`Claim failed: ${claimResult.message}`);
+}
+console.log("Claimed! TX:", claimResult.txHash);
+```
+
+Claim before `btc_refund_locktime`. After it, Satora can refund its HTLC.
+
+---
+
+## API reference
+
+- [`POST /swap/bitcoin/lightning`](/api-reference/swap/bitcoin/lightning)
+- [`POST /swap/lightning/bitcoin`](/api-reference/swap/lightning/bitcoin)

@@ -101,7 +101,9 @@
                   "create-swaps/onchain-to-tbtc",
                   "create-swaps/evm-to-btc",
                   "create-swaps/onchain-to-arkade",
-                  "create-swaps/lightning-arkade"
+                  "create-swaps/lightning-arkade",
+                  "create-swaps/bitcoin-lightning",
+                  "create-swaps/spark-to-evm"
                 ]
               },
               {
@@ -110,6 +112,7 @@
                 "pages": [
                   "handle-failures/refund-onchain-htlc",
                   "handle-failures/refund-evm-htlc",
+                  "handle-failures/retry-evm-swap",
                   "handle-failures/recover-swaps-from-seed",
                   "handle-failures/error-codes"
                 ]
@@ -154,6 +157,7 @@
               "api-reference/swap/lightning/evm",
               "api-reference/swap/bitcoin/evm",
               "api-reference/swap/arkade/evm",
+              "api-reference/swap/spark/evm",
               "api-reference/swap/id/claim-gasless",
               "api-reference/swap/id/redeem-and-swap-calldata"
             ]
@@ -179,11 +183,21 @@
             ]
           },
           {
+            "group": "Bitcoin ↔ Lightning",
+            "icon": "bolt",
+            "pages": [
+              "api-reference/swap/bitcoin/lightning",
+              "api-reference/swap/lightning/bitcoin"
+            ]
+          },
+          {
             "group": "Swap Management",
             "icon": "list-check",
             "pages": [
               "api-reference/swap/id",
-              "api-reference/swap/recover"
+              "api-reference/swap/recover",
+              "api-reference/swap/id/rehash-evm/params",
+              "api-reference/swap/id/rehash-evm"
             ]
           },
           {
@@ -192,7 +206,9 @@
             "pages": [
               "api-reference/swap/id/collab-refund-evm",
               "api-reference/swap/id/collab-refund-evm/params",
+              "api-reference/swap/id/collab-refund-evm/signature",
               "api-reference/swap/id/refund-and-swap-calldata",
+              "api-reference/swap/id/refund-evm-gasless",
               "api-reference/swap/arkade-evm/id/collab-refund",
               "api-reference/swap/arkade-evm/id/collab-refund-delegate"
             ]

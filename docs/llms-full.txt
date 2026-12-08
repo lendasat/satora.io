@@ -413,6 +413,7 @@ const signer = new Wallet(YOUR_PRIVATE_KEY, provider);
 | BTC   | Lightning | `btc_lightning` | Bitcoin via Lightning Network |
 | BTC   | Arkade    | `btc_arkade`    | Bitcoin via Arkade (instant)  |
 | BTC   | On-chain  | `btc_onchain`   | Bitcoin on-chain              |
+| BTC   | Spark     | `btc_spark`     | Bitcoin on Spark (SDK only, source only) |
 
 ### EVM Chains
 
@@ -485,8 +486,21 @@ for (const t of tokens.evm_tokens) {
 | On-chain  | Polygon  | Yes              |
 | On-chain  | Arbitrum | Yes              |
 | On-chain  | Ethereum | Yes              |
+| Spark     | Polygon / Ethereum / Arbitrum | Yes |
 
 **Gasless claiming on all EVM chains** - Satora covers gas fees on Polygon, Ethereum, and Arbitrum via EIP-712 signature-based claiming. A small gas fee is deducted from the swap amount depending on network conditions. Alternatively, you can claim manually with your own wallet and pay gas yourself.
+
+#### BTC to BTC
+
+| From      | To        |
+| --------- | --------- |
+| Lightning | Arkade    |
+| Arkade    | Lightning |
+| On-chain  | Arkade    |
+| On-chain  | Lightning |
+| Lightning | On-chain  |
+
+The on-chain ↔ Lightning directions are available only while the server offers them. Check `getSwapPairs()` (`GET /swap-pairs`) before you show them. The same applies to Spark → EVM, which is SDK-only for now.
 
 ---
 
@@ -586,6 +600,11 @@ Specify either `sourceAmount` OR `targetAmount`, not both. Use `targetAmount` to
 | `max_amount`          | number | Maximum swap amount in satoshis          |
 | `source_amount`       | number | Calculated source amount                 |
 | `target_amount`       | number | Calculated target amount                 |
+| `promo`               | object \| null | Applied promo code (`code`, `fee_rate`, `max_amount_sats`); `protocol_fee_rate` and `max_amount` already include it |
+
+#### Promo codes
+
+Pass a promo code as `promoCode` to `getQuote` and `createSwap` (REST: `promo_code` on `GET /quote` and in the swap creation body). The code's `fee_rate` replaces the route's base fee; a partner's extra fee still applies on top. `max_amount_sats` is the largest swap the code applies to and lifts the route maximum when higher; liquidity limits still apply. Each code has a limited number of uses, and creating a swap with it uses one even if the swap is never funded. Satora returns `400` for an unknown, revoked, expired or used-up code, and for an amount above `max_amount_sats`.
 
 ---
 
@@ -826,6 +845,25 @@ console.log("Source:", finalSwap.source_amount, "USDT");
 console.log("Target:", finalSwap.target_amount, "sats");
 ```
 
+#### Payout floor for on-chain Bitcoin
+
+On `POST /swap/evm/bitcoin` you can set `minimum_payout_sats`: the smallest net Bitcoin payout you accept, including the client claim fee. It requires `amount_out` and can be at most 1% below it. Satora adds its fees to the floor and uses the total as the DEX minimum once it sees your EVM funding.
+
+---
+
+### Spark to EVM (SDK only)
+
+Spark → EVM is SDK-only for now (not offered in app.satora.io) and available only while the server offers the Spark pair. It is funded with a native Spark BTC HTLC, never an ordinary Spark transfer or a Lightning invoice. Create it with `createSwap({ source: Asset.BTC_SPARK, target, targetAddress, sourceAmount })` (or `createSparkToEvmSwap`), with exactly one of `sourceAmount` (sats) or `targetAmount`. The SDK validates the returned hash, Spark address/network, amount and expiry before storing the swap, and does not send funds from a Spark wallet. Fund `response.funding.address` with a native HTLC for exactly `response.source_amount` sats, payment hash `response.hash_lock` and expiry `response.funding.expiry_duration_secs`, keeping the same send idempotency key across retries. Your Spark operator must allow native HTLCs for sender and receiver. Keep the preimage until you claim the EVM leg with `claimViaGasless` as for Lightning → EVM; an unused HTLC returns to your Spark wallet at expiry. REST: `POST /swap/spark/evm` (same body as `POST /swap/lightning/evm`).
+
+---
+
+### Onchain ↔ Lightning
+
+Available only while the server offers these pairs (check `getSwapPairs()`).
+
+- **Onchain → Lightning**: `createSwap({ source: Asset.BTC_ONCHAIN, target: Asset.BTC_LIGHTNING, targetAddress: invoice })`. The invoice must carry an amount; fees go on top. Send `response.source_amount` sats to `response.btc_htlc_address`. Satora pays the invoice once the funding has a confirmation and claims the HTLC itself. If the swap doesn't complete, refund the on-chain HTLC after `btc_refund_locktime`. REST also accepts `lightning_address` or `lnurl`.
+- **Lightning → Onchain**: `createSwap({ source: Asset.BTC_LIGHTNING, target: Asset.BTC_ONCHAIN, targetAddress: bitcoinAddress, targetAmount })` (or `sourceAmount`, with fees deducted from the payout). Pay `response.bolt11_invoice`, then `client.claim(response.id)` once the status is `serverfunded`, before `btc_refund_locktime`.
+
 ---
 
 ### Onchain BTC to Arkade
@@ -977,17 +1015,28 @@ console.log("Refund TX:", txHash);
 
 Without the SDK, `GET /swap/{id}` returns every refund argument for EVM-sourced swaps, so you don't need to parse the HTLC's `SwapCreated` log: `hash_lock` (`evm_hash_lock` on `evm_to_bitcoin`) → `preimageHash`, `evm_htlc_locked_amount` → `amount` (base units of the lock token, as observed on-chain), `evm_htlc_token` → `token` (the deprecated `wbtc_address` carries the same value), `evm_htlc_sender` → `sender`, `server_evm_address` → `claimAddress`, `evm_refund_locktime` → `timelock`. These describe the lock as the server accepted it; `evm_htlc_locked_amount` and `evm_htlc_sender` are `null` until then. On HTLCErc20 v7+ / HTLCNative v2+ the sender (your depositor) calls `refund` on `evm_htlc_address`, or anyone calls `refundFor`. On HTLCErc20 up to v6 anyone calls `refundTo(preimageHash, amount, token, claimAddress, timelock)` on `evm_coordinator_address`; on HTLCNative v1 with a coordinator, its `refundTo` takes no `token`; on HTLCNative v1 without one (zero `evm_coordinator_address`) the sender calls `refund(preimageHash, amount, claimAddress, timelock)` on `evm_htlc_address`. `GET /swap/{id}/refund-and-swap-calldata` builds the right call. A lock the server didn't accept as quoted (`clientinvalidfunded`: wrong token, claim address or timelock; or one that landed after the swap ended) is keyed under the values it was created with: take every argument from its `SwapCreated` log. A lock worth well above the route's maximum swap amount (more than 5% over by default) is refused (`serverwontfund`, not funded); refund it with `evm_htlc_locked_amount`, the exact amount locked, or collaboratively right away.
 
+For an expired gasless lock on HTLCErc20 v7 on Ethereum, `POST /api/swap/{id}/refund-evm-gasless` asks Satora to send the timeout refund with sponsored gas. It returns `tx_hash` and `confirmed` (`false` means broadcast but not yet confirmed), and returns `400` when the swap is unsupported, unfunded, not expired or already refunding, `403` for an unsafe swap state and `429` at the relay rate limit.
+
 #### Refund Methods Summary
 
 | Method                       | When Available         | Server Required | Gas Required |
 | ---------------------------- | ---------------------- | --------------- | ------------ |
 | **Collaborative** (gasless)  | Anytime                | Yes             | No           |
 | **Timeout-based** (fallback) | After timelock expires | No              | Yes          |
+| **Gasless timeout relay**    | After timelock expires | Yes             | No           |
 
 Important notes:
 1. **Settlement modes** - Both methods support `"swap-back"` (receive your original token) or `"direct"` (receive WBTC/tBTC)
 2. **Automatic refunds** - The server also detects expired HTLCs and processes refunds automatically in the background
 3. **Gas fees** - Only the timeout-based refund requires gas (ETH/MATIC)
+
+---
+
+### Retry EVM swap with a new invoice
+
+An EVM → Lightning swap in `serverwontfund` on HTLCErc20 v7+ / HTLCNative v2+ can be retried with a new invoice instead of refunded (a "rehash" moves the lock to the new payment hash; the timelock is never shortened). The invoice must carry at most the swap's payout, stay valid for at least 30 minutes and be routable; `getRehashEvmParams(swapId)` returns `maxInvoiceAmountSats`, `minInvoiceValiditySecs` and `newTimelock`. Gasless swaps: `retrySwapWithInvoice(swapId, invoice)` (sponsored, Arbitrum only). Wallet-funded swaps: `retrySwapWithInvoiceWithSigner(swapId, invoice, signer)` (the signer needs `signMessage`). REST: `GET /api/swap/{id}/rehash-evm/params`, then `POST /api/swap/{id}/rehash-evm` with `invoice`, `depositor_address` and `depositor_signature` (EIP-191 over `Satora rehash\nswap: {id}\ninvoice payment hash: {hash}`), then send `rehash(...)` to the HTLC from the depositor. `409` means the payment hash belongs to another swap.
+
+Collaborative refund paths: `getCollabRefundEvmParams(swapId)` returns `refundPath`. `coordinator` (HTLCErc20 up to v6): Satora cosigns and submits. `direct` (v7+ / native v2+): the depositor sends `refundBySig` with Satora's signature from `POST /api/swap/{id}/collab-refund-evm/signature`; `collabRefundEvmSwap` sponsors it from the SDK key on Arbitrum only, `collabRefundEvmWithSigner(swapId, signer)` sends it from your wallet. `unavailable`: wait for the timelock.
 
 ---
 

@@ -109,3 +109,30 @@ Specify either `sourceAmount` OR `targetAmount`, not both. Use `targetAmount` to
 | `net_source_amount`   | string         | Net source amount the user actually sends, including all fees. Equals `source_amount` when `sourceAmount` was provided; otherwise `source_amount + fees_in_source_units`. |
 | `net_target_amount`   | string         | Net target amount the user actually receives, after all fees. Equals `target_amount` when `targetAmount` was provided; otherwise `target_amount - fees_in_target_units`.  |
 | `bridge_fee`          | number \| null | CCTP bridge fee in USDC smallest units (6 decimals). Only present when `bridge_target_chain` was specified in the quote request.                                          |
+| `promo`               | object \| null | The promo code the quote was priced with: `code`, `fee_rate` and `max_amount_sats`. Only present when you passed a promo code. `protocol_fee_rate` and `max_amount` already include it. |
+
+---
+
+## Promo codes
+
+A promo code sets the base fee for a swap and can raise the route maximum. Pass it as `promoCode` to `getQuote` and to `createSwap`. Over REST, send `promo_code` as a query parameter on `GET /quote` and in the body of the swap creation request.
+
+```ts
+const quote = await client.getQuote({
+  sourceChain: btcLightning.chain,
+  sourceToken: btcLightning.token_id,
+  targetChain: usdtPolygon.chain,
+  targetToken: usdtPolygon.token_id,
+  sourceAmount: 100_000,
+  promoCode: "YOUR_PROMO_CODE",
+});
+
+console.log(quote.promo);
+// ... { code: "YOUR_PROMO_CODE", fee_rate: 0.001, max_amount_sats: 25000000 }
+```
+
+- **Fee**: the code's `fee_rate` replaces the route's base fee. A partner's extra fee still applies on top.
+- **Maximum**: `max_amount_sats` is the largest swap the code applies to. When it is higher than the route maximum, it lifts the maximum for that swap. Liquidity limits still apply.
+- **Uses**: each code has a limited number of uses. Creating a swap with the code uses one, even if you never fund the swap.
+
+Satora returns `400` for a code that is unknown, revoked, expired or used up, and for an amount above `max_amount_sats`. Quote and create with the same code, so the swap gets the fee the quote showed.

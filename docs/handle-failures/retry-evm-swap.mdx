@@ -1,0 +1,59 @@
+---
+title: Retry EVM swap with a new invoice
+description: Recover a stuck EVM → Lightning swap by moving the locked funds to a new Lightning invoice instead of refunding.
+icon: "arrows-rotate"
+---
+
+When Satora can't pay the Lightning invoice of an EVM → Lightning swap, the swap moves to `serverwontfund`. Your tokens stay locked in the EVM HTLC. You can either [refund them](/handle-failures/refund-evm-htlc) or retry the swap with a new invoice. A retry "rehashes" the lock: the same funds move to the new invoice's payment hash, and the swap continues.
+
+## Requirements
+
+- The swap is EVM → Lightning and in `serverwontfund`.
+- The swap's lock is on HTLCErc20 v7+ or HTLCNative v2+ (`evm_htlc_version` on the swap). Swaps on older contracts can only refund.
+- The new invoice carries at most the swap's payout. A smaller invoice is paid as is.
+- The new invoice stays valid for at least 30 minutes and is routable.
+
+Read the exact limits for a swap with `getRehashEvmParams(swapId)`. It returns `maxInvoiceAmountSats`, `minInvoiceValiditySecs` and `newTimelock`. A rehash never shortens the lock's timelock.
+
+---
+
+## Retry with the SDK
+
+<Tabs>
+  <Tab title="Gasless">
+    For gasless swaps, the SDK key is the depositor. The SDK signs the authorization and sends the rehash as a sponsored transaction, so you pay no gas. This works on Arbitrum only.
+
+    ```ts
+    await client.retrySwapWithInvoice(swapId, newInvoice);
+    ```
+  </Tab>
+  <Tab title="Your wallet">
+    For swaps you funded from your own wallet, the wallet signs an EIP-191 authorization and sends the `rehash` transaction. Your `EvmSigner` needs `signMessage`.
+
+    ```ts
+    declare const signer: EvmSigner; // your wallet - see EvmSigner docs
+
+    await client.retrySwapWithInvoiceWithSigner(swapId, newInvoice, signer);
+    ```
+  </Tab>
+</Tabs>
+
+Once the rehash lands on-chain, Satora pays the new invoice and the swap continues as usual.
+
+---
+
+## Retry over REST
+
+1. Call [`GET /api/swap/{id}/rehash-evm/params`](/api-reference/swap/id/rehash-evm/params) for the lock and the limits the new invoice must meet.
+2. Sign this message with the depositor key (EIP-191), with the swap ID and the new invoice's payment hash filled in:
+
+   ```text
+   Satora rehash
+   swap: {id}
+   invoice payment hash: {hash}
+   ```
+
+3. Call [`POST /api/swap/{id}/rehash-evm`](/api-reference/swap/id/rehash-evm) with `invoice`, `depositor_address` and `depositor_signature`. Satora returns its signature over the HTLC's `Rehash` struct.
+4. From the depositor address, send `rehash(preimageHash, amount, [token,] timelock, newPreimageHash, newTimelock, v, r, s)` to the HTLC.
+
+Signing the same invoice again returns the same terms and signature. Earlier signed alternatives stay valid until one lands, and only a few can be outstanding at a time. A `409` means the invoice's payment hash already belongs to another swap.
