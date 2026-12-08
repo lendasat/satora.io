@@ -254,5 +254,6 @@
       "github": "https://github.com/satorahq",
       "telegram": "https://t.me/satora_io"
     }
-  }
+  },
+  "description": "Satora enables non-custodial swaps between bitcoin layers and stablecoins"
 }
