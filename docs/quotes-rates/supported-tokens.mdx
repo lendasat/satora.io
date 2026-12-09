@@ -4,6 +4,10 @@ description: List of supported tokens and trading pairs
 icon: "coins"
 ---
 
+<Warning>
+**Polygon is deprecated.** From **2027-01-15**, new swaps to or from Polygon (chain ID `137`) are no longer accepted. Swaps created before then complete as usual, and refunds keep working. Switch to Arbitrum (chain ID `42161`): it has USDC and USDT (USDT0), and only the chain ID and token address change. Check `getSwapPairs()` (`GET /swap-pairs`) for the routes currently offered.
+</Warning>
+
 ## Specifying a Token
 
 A token in the API is **always identified by two fields together**: a `chain` and a `token_id`. Both are required in every quote and swap request.
@@ -36,22 +40,22 @@ Use `Asset` objects directly with `client.createSwap({ source, target, ... })`. 
 
 For all BTC variants `token_id` is always `"btc"`. The `chain` distinguishes the variant.
 
-| Token | chain       | token_id | Description                   |
-| ----- | ----------- | -------- | ----------------------------- |
-| BTC   | `Lightning` | `btc`    | Bitcoin via Lightning Network |
-| BTC   | `Arkade`    | `btc`    | Bitcoin via Arkade (instant)  |
-| BTC   | `Bitcoin`   | `btc`    | Bitcoin on-chain (L1)         |
+| Token | chain       | token_id | Description                              |
+| ----- | ----------- | -------- | ---------------------------------------- |
+| BTC   | `Lightning` | `btc`    | Bitcoin via Lightning Network            |
+| BTC   | `Arkade`    | `btc`    | Bitcoin via Arkade (instant)             |
+| BTC   | `Bitcoin`   | `btc`    | Bitcoin on-chain (L1)                    |
 | BTC   | `Spark`     | `btc`    | Bitcoin on Spark (SDK only, source only) |
 
 ### EVM Chains (HTLC + CCTP source/destination)
 
 For EVM tokens, `chain` is the chain ID as a string and `token_id` is the ERC-20 contract address.
 
-| Chain    | chain (chain ID) | HTLC Swaps | CCTP Bridge |
-| -------- | ---------------- | ---------- | ----------- |
-| Polygon  | `137`            | Yes        | Yes         |
-| Ethereum | `1`              | Yes        | Yes         |
-| Arbitrum | `42161`          | Yes        | Yes         |
+| Chain                           | chain (chain ID) | HTLC Swaps | CCTP Bridge |
+| ------------------------------- | ---------------- | ---------- | ----------- |
+| Polygon (deprecated, see above) | `137`            | Yes        | Yes         |
+| Ethereum                        | `1`              | Yes        | Yes         |
+| Arbitrum                        | `42161`          | Yes        | Yes         |
 
 Common token contract addresses on these chains:
 

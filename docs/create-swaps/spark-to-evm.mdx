@@ -4,6 +4,10 @@ description: Swap BTC from a Spark wallet to EVM tokens with a native Spark HTLC
 icon: "bolt-lightning"
 ---
 
+<Warning>
+**Polygon is deprecated.** From **2027-01-15**, new swaps to or from Polygon (chain ID `137`) are no longer accepted. Swaps created before then complete as usual, and refunds keep working. Switch to Arbitrum (chain ID `42161`): it has USDC and USDT (USDT0), and only the chain ID and token address change. Check `getSwapPairs()` (`GET /swap-pairs`) for the routes currently offered.
+</Warning>
+
 <Info>
 Spark → EVM swaps are SDK-only for now. app.satora.io doesn't offer Spark as a source, and the route is available only while the server offers the Spark pair. Check `getSwapPairs()` before you show it.
 </Info>

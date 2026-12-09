@@ -4,6 +4,10 @@ description: Swap any BTC variant (Lightning, on-chain, Arkade) to any ERC-20 to
 icon: "bolt"
 ---
 
+<Warning>
+**Polygon is deprecated.** From **2027-01-15**, new swaps to or from Polygon (chain ID `137`) are no longer accepted. Swaps created before then complete as usual, and refunds keep working. Switch to Arbitrum (chain ID `42161`): it has USDC and USDT (USDT0), and only the chain ID and token address change. Check `getSwapPairs()` (`GET /swap-pairs`) for the routes currently offered.
+</Warning>
+
 Welcome to the Satora Swaps developer portal. This guide will help you verify your integration environment and complete your first swap.
 
 ## Get the TS-SDK
