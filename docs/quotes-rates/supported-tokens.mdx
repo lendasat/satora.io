@@ -76,8 +76,8 @@ Quote (uses the four explicit fields):
 const quote = await client.getQuote({
   sourceChain: "Lightning",
   sourceToken: "btc",
-  targetChain: "137",
-  targetToken: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359", // USDC on Polygon
+  targetChain: "42161",
+  targetToken: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831", // USDC on Arbitrum
   sourceAmount: 100_000,
 });
 ```
@@ -89,7 +89,7 @@ import { Asset } from "@satora/swap";
 
 const swap = await client.createSwap({
   source: Asset.BTC_LIGHTNING,
-  target: Asset.USDC_POLYGON,
+  target: Asset.USDC_ARBITRUM,
   sourceAmount: 100_000,
   targetAddress: "0x...",
 });
@@ -174,9 +174,9 @@ for (const t of tokens.evm_tokens) {
     `  ${t.symbol} on chain ${t.chain} - ${t.token_id} (${t.decimals} decimals)`,
   );
 }
-// ... USDT on chain 137 - 0xc2132d05... (6 decimals)
-// ... USDC on chain 137 - 0x3c499c54... (6 decimals)
-// ... WBTC on chain 137 - 0x1bfd6703... (8 decimals)
+// ... USDC on chain 42161 - 0xaf88d065... (6 decimals)
+// ... USDT0 on chain 42161 - 0xfd086bc7... (6 decimals)
+// ... tBTC on chain 42161 - 0x6c84a8f1... (18 decimals)
 // ... tBTC on chain 1   - 0x18084fba... (18 decimals)
 // ... etc.
 ```

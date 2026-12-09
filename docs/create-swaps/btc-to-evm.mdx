@@ -20,7 +20,7 @@ pnpm add @satora/swap
 
 ## Your First Swap
 
-Follow these steps to complete a test swap from Bitcoin (Lightning) to USDC (Polygon).
+Follow these steps to complete a test swap from Bitcoin (Lightning) to USDC (Arbitrum).
 
 First create a new client
 
@@ -32,11 +32,11 @@ const client = await Client.builder()
   .build();
 ```
 
-You can find all available tokens to swap like this. For this example, we look for the token details for USDC on Polygon.
+You can find all available tokens to swap like this. For this example, we look for the token details for USDC on Arbitrum.
 
 ```ts
 // Target token is specified directly via Asset enum
-// e.g. Asset.USDC_POLYGON, Asset.USDT_POLYGON, etc.
+// e.g. Asset.USDC_ARBITRUM, Asset.USDT_ARBITRUM, etc.
 ```
 
 Afterward we can create the swap request:
@@ -44,7 +44,7 @@ Afterward we can create the swap request:
 ```ts
 const result = await client.createSwap({
   source: Asset.BTC_LIGHTNING,
-  target: Asset.USDC_POLYGON,
+  target: Asset.USDC_ARBITRUM,
   targetAddress: destinationAddress,
   sourceAmount: amountSats,
 });
@@ -110,7 +110,7 @@ We have generated a [llms-full.txt](/llms-full.txt) file that converts all our d
     <Accordion title="Full example">
         ```ts
 /**
- * Lightning → USDC on Polygon: end-to-end example.
+ * Lightning → USDC on Arbitrum: end-to-end example.
  */
 
 import {
@@ -128,13 +128,13 @@ const client = await Client.builder()
 .build();
 // #endregion lightning-to-evm-setup
 
-const destinationAddress = "0xYourPolygonAddress";
+const destinationAddress = "0xYourArbitrumAddress";
 const amountSats = 100_000;
 
 // #region create-swap
 const result = await client.createSwap({
 source: Asset.BTC_LIGHTNING,
-target: Asset.USDC_POLYGON,
+target: Asset.USDC_ARBITRUM,
 targetAddress: destinationAddress,
 sourceAmount: amountSats,
 });

@@ -11,10 +11,13 @@ Get a quote for a specific swap. The quote includes the exchange rate, fees, gas
 First, find the token pair you want to quote:
 
 ```ts
-const usdtPolygon = tokens.evm_tokens.find(
-  (t) => t.symbol === "USDT" && t.chain === "137",
+const usdtArbitrum = tokens.evm_tokens.find(
+  (t) =>
+    t.chain === "42161"
+    && t.token_id.toLowerCase()
+      === "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9", // USDT0
 );
-if (!usdtPolygon) throw new Error("USDT on Polygon not found");
+if (!usdtArbitrum) throw new Error("USDT on Arbitrum not found");
 
 const btcLightning = tokens.btc_tokens.find((t) => t.chain === "Lightning");
 if (!btcLightning) throw new Error("BTC on Lightning not found");
@@ -23,16 +26,16 @@ if (!btcLightning) throw new Error("BTC on Lightning not found");
 Then get a quote for selling BTC for USDT:
 
 ```ts
-// Quote: sell 100,000 sats (0.001 BTC) for USDT on Polygon
+// Quote: sell 100,000 sats (0.001 BTC) for USDT on Arbitrum
 const sellBtcQuote = await client.getQuote({
   sourceChain: btcLightning.chain,
   sourceToken: btcLightning.token_id,
-  targetChain: usdtPolygon.chain,
-  targetToken: usdtPolygon.token_id,
+  targetChain: usdtArbitrum.chain,
+  targetToken: usdtArbitrum.token_id,
   sourceAmount: 100_000, // 100,000 sats
 });
 
-console.log("\n=== Lightning BTC → USDT (Polygon) ===");
+console.log("\n=== Lightning BTC → USDT (Arbitrum) ===");
 console.log(`  Selling:      100,000 sats (0.001 BTC)`);
 console.log(
   `  You receive:  ${sellBtcQuote.target_amount} USDT smallest units`,
@@ -54,14 +57,14 @@ Or get a quote for buying BTC with USDT:
 ```ts
 // Quote: sell 50 USDT (50,000,000 smallest units) for Lightning BTC
 const buyBtcQuote = await client.getQuote({
-  sourceChain: usdtPolygon.chain,
-  sourceToken: usdtPolygon.token_id,
+  sourceChain: usdtArbitrum.chain,
+  sourceToken: usdtArbitrum.token_id,
   targetChain: btcLightning.chain,
   targetToken: btcLightning.token_id,
   sourceAmount: 50_000_000, // 50 USDT (6 decimals)
 });
 
-console.log("\n=== USDT (Polygon) → Lightning BTC ===");
+console.log("\n=== USDT (Arbitrum) → Lightning BTC ===");
 console.log(`  Selling:      50 USDT`);
 console.log(`  You receive:  ${buyBtcQuote.target_amount} sats`);
 console.log(`  Exchange rate: ${buyBtcQuote.exchange_rate}`);
@@ -95,20 +98,20 @@ Specify either `sourceAmount` OR `targetAmount`, not both. Use `targetAmount` to
 
 ## Quote Response
 
-| Field                 | Type           | Description                                                                                                                                                               |
-| --------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `exchange_rate`       | string         | BTC-denominated exchange rate: how much of the EVM token you get/pay per 1 BTC. String to preserve precision.                                                             |
-| `network_fee`         | number         | Network fee estimate in satoshis — covers server-paid gas for HTLC create/claim plus BTC mining fee when applicable.                                                      |
-| `gasless_network_fee` | number         | Gasless network fee in satoshis — additional gas the server pays to execute the DEX swap on behalf of the user (`redeemAndExecute` via the coordinator).                  |
-| `protocol_fee`        | number         | Protocol fee in satoshis.                                                                                                                                                 |
-| `protocol_fee_rate`   | number         | Protocol fee rate as decimal (e.g., `0.0025` = 0.25%).                                                                                                                    |
-| `min_amount`          | number         | Minimum BTC value of the swap in satoshis.                                                                                                                                |
-| `max_amount`          | number         | Maximum BTC value of the swap in satoshis.                                                                                                                                |
-| `source_amount`       | string         | Pre-calculated source amount in the smallest unit of the source token (pre-fee). String for BigInt safety.                                                                |
-| `target_amount`       | string         | Pre-calculated target amount in the smallest unit of the target token (pre-fee). String for BigInt safety.                                                                |
-| `net_source_amount`   | string         | Net source amount the user actually sends, including all fees. Equals `source_amount` when `sourceAmount` was provided; otherwise `source_amount + fees_in_source_units`. |
-| `net_target_amount`   | string         | Net target amount the user actually receives, after all fees. Equals `target_amount` when `targetAmount` was provided; otherwise `target_amount - fees_in_target_units`.  |
-| `bridge_fee`          | number \| null | CCTP bridge fee in USDC smallest units (6 decimals). Only present when `bridge_target_chain` was specified in the quote request.                                          |
+| Field                 | Type           | Description                                                                                                                                                                             |
+| --------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exchange_rate`       | string         | BTC-denominated exchange rate: how much of the EVM token you get/pay per 1 BTC. String to preserve precision.                                                                           |
+| `network_fee`         | number         | Network fee estimate in satoshis — covers server-paid gas for HTLC create/claim plus BTC mining fee when applicable.                                                                    |
+| `gasless_network_fee` | number         | Gasless network fee in satoshis — additional gas the server pays to execute the DEX swap on behalf of the user (`redeemAndExecute` via the coordinator).                                |
+| `protocol_fee`        | number         | Protocol fee in satoshis.                                                                                                                                                               |
+| `protocol_fee_rate`   | number         | Protocol fee rate as decimal (e.g., `0.0025` = 0.25%).                                                                                                                                  |
+| `min_amount`          | number         | Minimum BTC value of the swap in satoshis.                                                                                                                                              |
+| `max_amount`          | number         | Maximum BTC value of the swap in satoshis.                                                                                                                                              |
+| `source_amount`       | string         | Pre-calculated source amount in the smallest unit of the source token (pre-fee). String for BigInt safety.                                                                              |
+| `target_amount`       | string         | Pre-calculated target amount in the smallest unit of the target token (pre-fee). String for BigInt safety.                                                                              |
+| `net_source_amount`   | string         | Net source amount the user actually sends, including all fees. Equals `source_amount` when `sourceAmount` was provided; otherwise `source_amount + fees_in_source_units`.               |
+| `net_target_amount`   | string         | Net target amount the user actually receives, after all fees. Equals `target_amount` when `targetAmount` was provided; otherwise `target_amount - fees_in_target_units`.                |
+| `bridge_fee`          | number \| null | CCTP bridge fee in USDC smallest units (6 decimals). Only present when `bridge_target_chain` was specified in the quote request.                                                        |
 | `promo`               | object \| null | The promo code the quote was priced with: `code`, `fee_rate` and `max_amount_sats`. Only present when you passed a promo code. `protocol_fee_rate` and `max_amount` already include it. |
 
 ---
@@ -121,8 +124,8 @@ A promo code sets the base fee for a swap and can raise the route maximum. Pass 
 const quote = await client.getQuote({
   sourceChain: btcLightning.chain,
   sourceToken: btcLightning.token_id,
-  targetChain: usdtPolygon.chain,
-  targetToken: usdtPolygon.token_id,
+  targetChain: usdtArbitrum.chain,
+  targetToken: usdtArbitrum.token_id,
   sourceAmount: 100_000,
   promoCode: "YOUR_PROMO_CODE",
 });

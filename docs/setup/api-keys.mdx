@@ -40,15 +40,15 @@ Alternatively, pass the key on individual calls. A per-call `referralCode` alway
 const quote = await client.getQuote({
   sourceChain: "Lightning",
   sourceToken: "btc",
-  targetChain: "Polygon",
-  targetToken: USDC_POLYGON_ADDRESS,
+  targetChain: "42161",
+  targetToken: USDC_ARBITRUM_ADDRESS,
   sourceAmount: 100_000, // sats
   referralCode: "your-api-key",
 });
 
 const result = await client.createSwap({
   source: Asset.BTC_LIGHTNING,
-  target: Asset.USDC_POLYGON,
+  target: Asset.USDC_ARBITRUM,
   targetAddress: destinationAddress,
   sourceAmount: 100_000,
   referralCode: "your-api-key",
@@ -69,8 +69,8 @@ actually charges.
 const quote = await client.getQuote({
   sourceChain: "Lightning",
   sourceToken: "btc",
-  targetChain: "Polygon",
-  targetToken: USDC_POLYGON_ADDRESS,
+  targetChain: "42161",
+  targetToken: USDC_ARBITRUM_ADDRESS,
   sourceAmount: 100_000,
   referralCode: "your-api-key",
   extraFees: 25, // +0.25% on top of the base swap fee
@@ -78,7 +78,7 @@ const quote = await client.getQuote({
 
 const result = await client.createSwap({
   source: Asset.BTC_LIGHTNING,
-  target: Asset.USDC_POLYGON,
+  target: Asset.USDC_ARBITRUM,
   targetAddress: destinationAddress,
   sourceAmount: 100_000,
   referralCode: "your-api-key",

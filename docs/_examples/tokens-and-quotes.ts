@@ -30,34 +30,36 @@ for (const t of tokens.evm_tokens) {
     `  ${t.symbol} on chain ${t.chain} - ${t.token_id} (${t.decimals} decimals)`,
   );
 }
-// ... USDT on chain 137 - 0xc2132d05... (6 decimals)
-// ... USDC on chain 137 - 0x3c499c54... (6 decimals)
-// ... WBTC on chain 137 - 0x1bfd6703... (8 decimals)
+// ... USDC on chain 42161 - 0xaf88d065... (6 decimals)
+// ... USDT0 on chain 42161 - 0xfd086bc7... (6 decimals)
+// ... tBTC on chain 42161 - 0x6c84a8f1... (18 decimals)
 // ... tBTC on chain 1   - 0x18084fba... (18 decimals)
 // ... etc.
 // #endregion get-tokens
 
 // #region find-pair
-const usdtPolygon = tokens.evm_tokens.find(
-  (t) => t.symbol === "USDT" && t.chain === "137",
+const usdtArbitrum = tokens.evm_tokens.find(
+  (t) =>
+    t.chain === "42161"
+    && t.token_id.toLowerCase() === "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9", // USDT0
 );
-if (!usdtPolygon) throw new Error("USDT on Polygon not found");
+if (!usdtArbitrum) throw new Error("USDT on Arbitrum not found");
 
 const btcLightning = tokens.btc_tokens.find((t) => t.chain === "Lightning");
 if (!btcLightning) throw new Error("BTC on Lightning not found");
 // #endregion find-pair
 
 // #region quote-sell-btc
-// Quote: sell 100,000 sats (0.001 BTC) for USDT on Polygon
+// Quote: sell 100,000 sats (0.001 BTC) for USDT on Arbitrum
 const sellBtcQuote = await client.getQuote({
   sourceChain: btcLightning.chain,
   sourceToken: btcLightning.token_id,
-  targetChain: usdtPolygon.chain,
-  targetToken: usdtPolygon.token_id,
+  targetChain: usdtArbitrum.chain,
+  targetToken: usdtArbitrum.token_id,
   sourceAmount: 100_000, // 100,000 sats
 });
 
-console.log("\n=== Lightning BTC → USDT (Polygon) ===");
+console.log("\n=== Lightning BTC → USDT (Arbitrum) ===");
 console.log(`  Selling:      100,000 sats (0.001 BTC)`);
 console.log(
   `  You receive:  ${sellBtcQuote.target_amount} USDT smallest units`,
@@ -75,14 +77,14 @@ console.log(
 // #region quote-buy-btc
 // Quote: sell 50 USDT (50,000,000 smallest units) for Lightning BTC
 const buyBtcQuote = await client.getQuote({
-  sourceChain: usdtPolygon.chain,
-  sourceToken: usdtPolygon.token_id,
+  sourceChain: usdtArbitrum.chain,
+  sourceToken: usdtArbitrum.token_id,
   targetChain: btcLightning.chain,
   targetToken: btcLightning.token_id,
   sourceAmount: 50_000_000, // 50 USDT (6 decimals)
 });
 
-console.log("\n=== USDT (Polygon) → Lightning BTC ===");
+console.log("\n=== USDT (Arbitrum) → Lightning BTC ===");
 console.log(`  Selling:      50 USDT`);
 console.log(`  You receive:  ${buyBtcQuote.target_amount} sats`);
 console.log(`  Exchange rate: ${buyBtcQuote.exchange_rate}`);
