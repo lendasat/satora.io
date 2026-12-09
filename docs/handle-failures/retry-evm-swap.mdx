@@ -1,6 +1,6 @@
 ---
 title: Retry EVM swap with a new invoice
-description: Recover a stuck EVM → Lightning swap by moving the locked funds to a new Lightning invoice instead of refunding.
+description: Recover a stuck EVM → Lightning swap with a new Lightning invoice, or retry an expired gasless EVM → Bitcoin swap from its late deposit.
 icon: "arrows-rotate"
 ---
 
@@ -57,3 +57,36 @@ Once the rehash lands on-chain, Satora pays the new invoice and the swap continu
 4. From the depositor address, send `rehash(preimageHash, amount, [token,] timelock, newPreimageHash, newTimelock, v, r, s)` to the HTLC.
 
 Signing the same invoice again returns the same terms and signature. Earlier signed alternatives stay valid until one lands, and only a few can be outstanding at a time. A `409` means the invoice's payment hash already belongs to another swap.
+
+---
+
+## Retry an expired gasless swap from its deposit
+
+A gasless EVM → Bitcoin swap can expire before your stablecoins reach its deposit address (`client_evm_address`). When the deposit arrives late, nothing is locked yet: the tokens sit in that SDK-derived account. Instead of moving them out, create a new swap that is funded from the same account. Pass the expired swap's ID as `fundFromSwapId`, and the late deposit counts toward the new swap.
+
+### Requirements
+
+- The new swap is gasless and pays out to on-chain Bitcoin.
+- The client has persistent swap storage, and the expired swap is stored by this client.
+- The expired swap is gasless, on the same chain and token as the new one, and its status is `expired` with no EVM lock.
+- The expired swap has no funding attempt on record.
+- The expired swap was funded from its own SDK-derived deposit account, not a shared or external one.
+- The new swap is not bridged in from another CCTP chain.
+
+```ts
+const retry = await client.createSwap({
+  source: Asset.USDC_POLYGON,
+  target: Asset.BTC_ONCHAIN,
+  targetAddress: bitcoinAddress,
+  sourceAmount: 100_000_000n, // 100 USDC in smallest units
+  gasless: true,
+  fundFromSwapId: expiredSwapId,
+});
+
+// The deposit is already in the reused account: fund the new swap as usual.
+await client.fundSwapGasless(retry.response.id);
+```
+
+You can also pass `fundFromSwapId` to `createEvmToBitcoinSwap`.
+
+Each expired swap can be retried once. The SDK records the new swap's ID as `supersededBy` on the expired swap, and a second retry fails with `already retried`. The SDK also refuses to fund the expired swap itself. Seed recovery with `recoverAllSwaps()` links a retry back to the deposit account it reuses.
