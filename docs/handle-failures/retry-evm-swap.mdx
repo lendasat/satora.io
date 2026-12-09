@@ -75,10 +75,10 @@ A gasless EVM → Bitcoin swap can expire before your stablecoins reach its depo
 
 ```ts
 const retry = await client.createSwap({
-  source: Asset.USDC_POLYGON,
+  source: Asset.USDC_ARBITRUM,
   target: Asset.BTC_ONCHAIN,
   targetAddress: bitcoinAddress,
-  sourceAmount: 100_000_000n, // 100 USDC in smallest units
+  sourceAmount: depositedAmount, // what reached the deposit address, in smallest units
   gasless: true,
   fundFromSwapId: expiredSwapId,
 });
@@ -89,4 +89,6 @@ await client.fundSwapGasless(retry.response.id);
 
 You can also pass `fundFromSwapId` to `createEvmToBitcoinSwap`.
 
-Each expired swap can be retried once. The SDK records the new swap's ID as `supersededBy` on the expired swap, and a second retry fails with `already retried`. The SDK also refuses to fund the expired swap itself. Seed recovery with `recoverAllSwaps()` links a retry back to the deposit account it reuses.
+Quote the new swap for the amount that was deposited. Funding pulls exactly the new swap's source amount from the account: if the deposit is short, send the difference to the same deposit address before funding, and anything above the source amount stays in the account.
+
+Each expired swap can be retried once. The SDK records the new swap's ID as `supersededBy` on the expired swap, and a second retry fails with `already retried as <new swap ID>`. On Arbitrum, where the SDK submits sponsored funding itself, it also refuses to fund the expired swap. Seed recovery with `recoverAllSwaps()` links a retry back to the deposit account it reuses.
