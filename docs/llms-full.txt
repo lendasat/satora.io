@@ -7,7 +7,7 @@
 - Rust SDK: https://github.com/satoraHQ/satora-sdk/blob/main/rust-sdk/README.md
 - Docs: https://docs.satora.io
 
-> **Polygon is deprecated.** From 2027-01-15, new swaps to or from Polygon (chain ID `137`) are no longer accepted. Swaps created before then complete as usual, and refunds keep working. Use Arbitrum (chain ID `42161`, USDC and USDT0) instead; only the chain ID and token address change.
+> **Polygon is deprecated.** From 2027-01-15, direct HTLC swaps to or from Polygon (chain ID `137`) are no longer accepted. Swaps created before then complete as usual, and refunds keep working. From then on, Polygon is a bridge chain: BTC → USDC on Polygon is bridged via Circle CCTP and BTC → USDT on Polygon via LayerZero USDT0. For direct swaps, use Arbitrum (chain ID `42161`, USDC and USDT0); only the chain ID and token address change.
 
 ---
 
@@ -408,7 +408,7 @@ const signer = new Wallet(YOUR_PRIVATE_KEY, provider);
 
 ## Supported Tokens & Pairs
 
-> **Polygon is deprecated.** From 2027-01-15, new swaps to or from Polygon (chain ID `137`) are no longer accepted. Swaps created before then complete as usual, and refunds keep working. Use Arbitrum (chain ID `42161`, USDC and USDT0) instead; only the chain ID and token address change.
+> **Polygon is deprecated.** From 2027-01-15, direct HTLC swaps to or from Polygon (chain ID `137`) are no longer accepted. Swaps created before then complete as usual, and refunds keep working. From then on, Polygon is a bridge chain: BTC → USDC on Polygon is bridged via Circle CCTP and BTC → USDT on Polygon via LayerZero USDT0. For direct swaps, use Arbitrum (chain ID `42161`, USDC and USDT0); only the chain ID and token address change.
 
 ### Bitcoin Tokens
 

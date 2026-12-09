@@ -5,7 +5,7 @@ icon: "coins"
 ---
 
 <Warning>
-**Polygon is deprecated.** From **2027-01-15**, new swaps to or from Polygon (chain ID `137`) are no longer accepted. Swaps created before then complete as usual, and refunds keep working. Switch to Arbitrum (chain ID `42161`): it has USDC and USDT (USDT0), and only the chain ID and token address change. Check `getSwapPairs()` (`GET /swap-pairs`) for the routes currently offered.
+**Polygon is deprecated.** From **2027-01-15**, direct HTLC swaps to or from Polygon (chain ID `137`) are no longer accepted. Swaps created before then complete as usual, and refunds keep working. From then on, Polygon becomes a bridge chain: BTC → USDC on Polygon is bridged via Circle CCTP and BTC → USDT on Polygon via LayerZero USDT0, like the other [bridge chains](/quotes-rates/supported-tokens#bridge-only-chains). For direct swaps, switch to Arbitrum (chain ID `42161`): it has USDC and USDT (USDT0), and only the chain ID and token address change. Check `getSwapPairs()` (`GET /swap-pairs`) for the routes currently offered.
 </Warning>
 
 ## Specifying a Token
@@ -108,46 +108,48 @@ The SDK auto-detects which protocol to use based on the target token address —
 
 Swap BTC to USDC on any of these chains.
 
-| Chain       | Chain ID |
-| ----------- | -------- |
-| Base        | `8453`   |
-| Optimism    | `10`     |
-| Avalanche   | `43114`  |
-| Linea       | `59144`  |
-| Unichain    | `130`    |
-| Sonic       | `146`    |
-| World Chain | `480`    |
-| Ink         | `57073`  |
-| Sei         | `1329`   |
-| HyperEVM    | `999`    |
-| Monad       | `10143`  |
+| Chain                     | Chain ID |
+| ------------------------- | -------- |
+| Base                      | `8453`   |
+| Polygon (from 2027-01-15) | `137`    |
+| Optimism                  | `10`     |
+| Avalanche                 | `43114`  |
+| Linea                     | `59144`  |
+| Unichain                  | `130`    |
+| Sonic                     | `146`    |
+| World Chain               | `480`    |
+| Ink                       | `57073`  |
+| Sei                       | `1329`   |
+| HyperEVM                  | `999`    |
+| Monad                     | `10143`  |
 
 #### USDT Bridge Chains (via LayerZero USDT0)
 
 Swap BTC to USDT on any of these chains.
 
-| Chain          | Chain ID   |
-| -------------- | ---------- |
-| Optimism       | `10`       |
-| Flare          | `14`       |
-| Rootstock      | `30`       |
-| Hedera         | `295`      |
-| Unichain       | `130`      |
-| Monad          | `143`      |
-| XLayer         | `196`      |
-| Stable         | `988`      |
-| HyperEVM       | `999`      |
-| Conflux eSpace | `1030`     |
-| Sei            | `1329`     |
-| Morph          | `2818`     |
-| Tempo          | `4217`     |
-| MegaETH        | `4326`     |
-| Mantle         | `5000`     |
-| Plasma         | `9745`     |
-| Zero           | `33002`    |
-| Ink            | `57073`    |
-| Berachain      | `80094`    |
-| Corn           | `21000000` |
+| Chain                     | Chain ID   |
+| ------------------------- | ---------- |
+| Polygon (from 2027-01-15) | `137`      |
+| Optimism                  | `10`       |
+| Flare                     | `14`       |
+| Rootstock                 | `30`       |
+| Hedera                    | `295`      |
+| Unichain                  | `130`      |
+| Monad                     | `143`      |
+| XLayer                    | `196`      |
+| Stable                    | `988`      |
+| HyperEVM                  | `999`      |
+| Conflux eSpace            | `1030`     |
+| Sei                       | `1329`     |
+| Morph                     | `2818`     |
+| Tempo                     | `4217`     |
+| MegaETH                   | `4326`     |
+| Mantle                    | `5000`     |
+| Plasma                    | `9745`     |
+| Zero                      | `33002`    |
+| Ink                       | `57073`    |
+| Berachain                 | `80094`    |
+| Corn                      | `21000000` |
 
 ### Dynamic EVM Tokens
 
