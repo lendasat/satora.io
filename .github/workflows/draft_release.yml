@@ -1,0 +1,63 @@
+name: "Draft release"
+run-name: "Draft satora.io ${{ inputs.bump }} release"
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Which part of the version to bump"
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.x
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Bump version
+        id: bump
+        run: |
+          yarn version ${{ inputs.bump }} --immediate
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Create release branch and commit
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          git checkout -b "release/$VERSION"
+          git add package.json
+          git commit -m "Release satora.io version $VERSION"
+          git push origin "release/$VERSION" --force
+
+      - name: Create pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          gh pr create \
+            --reviewer "${{ github.actor }}" \
+            --title "Release satora.io version $VERSION" \
+            --head "release/$VERSION" \
+            --body "Release satora.io v$VERSION (${{ inputs.bump }} bump). Merging deploys the website to Cloudflare and creates the GitHub release \`v$VERSION\`. Docs deploy through Mintlify on every merge to main."
