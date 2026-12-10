@@ -1,5 +1,5 @@
 /**
- * Lightning → USDC on Polygon: end-to-end example.
+ * Lightning → USDC on Arbitrum: end-to-end example.
  */
 
 import { Asset, Client, InMemorySwapStorage, InMemoryWalletStorage } from "../src";
@@ -12,13 +12,13 @@ const client = await Client.builder()
   .build();
 // #endregion lightning-to-evm-setup
 
-const destinationAddress = "0xYourPolygonAddress";
+const destinationAddress = "0xYourArbitrumAddress";
 const amountSats = 100_000;
 
 // #region create-swap
 const result = await client.createSwap({
   source: Asset.BTC_LIGHTNING,
-  target: Asset.USDC_POLYGON,
+  target: Asset.USDC_ARBITRUM,
   targetAddress: destinationAddress,
   sourceAmount: amountSats,
 });

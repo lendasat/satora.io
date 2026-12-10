@@ -1,5 +1,5 @@
 /**
- * USDT on Polygon → Lightning: end-to-end example (non-gasless).
+ * USDT on Arbitrum → Lightning: end-to-end example (non-gasless).
  *
  * The user submits the funding transaction via `fundSwap`.
  */
@@ -18,7 +18,7 @@ const lightningInvoice = "lnbc1m1p..."; // Your BOLT11 invoice
 
 // #region create-swap
 const result = await client.createSwap({
-  source: Asset.USDT_POLYGON,
+  source: Asset.USDT_ARBITRUM,
   target: Asset.BTC_LIGHTNING,
   targetAddress: lightningInvoice,
 });

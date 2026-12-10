@@ -4,11 +4,15 @@ description: Buying BTC with USDC or USDT
 icon: "arrow-right-arrow-left"
 ---
 
+<Warning>
+**Polygon is deprecated.** From **2027-01-15**, direct HTLC swaps to or from Polygon (chain ID `137`) are no longer accepted. Swaps created before then complete as usual, and refunds keep working. From then on, Polygon becomes a bridge chain: BTC → USDC on Polygon is bridged via Circle CCTP and BTC → USDT on Polygon via LayerZero USDT0, like the other [bridge chains](/quotes-rates/supported-tokens#bridge-only-chains). For direct swaps, switch to Arbitrum (chain ID `42161`): it has USDC and USDT (USDT0), and only the chain ID and token address change. Check `getSwapPairs()` (`GET /swap-pairs`) for the routes currently offered.
+</Warning>
+
 This guide is about buying BTC using USDT and receive it via Lightning.
 
 ## Swap USDT to Lightning
 
-Follow these steps to complete a test swap from USDC (Polygon) to BTC (Lightning)
+Follow these steps to complete a test swap from USDT (Arbitrum) to BTC (Lightning)
 
 First create a new client
 
@@ -20,11 +24,11 @@ const client = await Client.builder()
   .build();
 ```
 
-You can find all available tokens to swap like this. For this example, we look for the token details for USDC on Polygon.
+You can find all available tokens to swap like this. For this example, we look for the token details for USDT on Arbitrum.
 
 ```ts
 // Source token is specified directly via Asset enum
-// e.g. Asset.USDT_POLYGON, Asset.USDC_POLYGON, etc.
+// e.g. Asset.USDT_ARBITRUM, Asset.USDC_ARBITRUM, etc.
 ```
 
 Afterward we can create the swap request:
@@ -35,7 +39,7 @@ Afterward we can create the swap request:
 
 ```ts
 const result = await client.createSwap({
-  source: Asset.USDT_POLYGON,
+  source: Asset.USDT_ARBITRUM,
   target: Asset.BTC_LIGHTNING,
   targetAddress: lightningInvoice,
 });
@@ -115,7 +119,7 @@ We have generated a [llms-full.txt](/llms-full.txt) file that converts all our d
     <Accordion title="Full example">
         ```ts
 /**
- * USDT on Polygon → Lightning: end-to-end example (non-gasless).
+ * USDT on Arbitrum → Lightning: end-to-end example (non-gasless).
  *
  * The user submits the funding transaction via `fundSwap`.
  */
@@ -140,7 +144,7 @@ const lightningInvoice = "lnbc1m1p..."; // Your BOLT11 invoice
 
 // #region create-swap
 const result = await client.createSwap({
-source: Asset.USDT_POLYGON,
+source: Asset.USDT_ARBITRUM,
 target: Asset.BTC_LIGHTNING,
 targetAddress: lightningInvoice,
 });
